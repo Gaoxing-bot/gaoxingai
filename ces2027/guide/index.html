@@ -791,6 +791,10 @@ body.expanded #stage{position:fixed;inset:0;z-index:10}body.detail #intro,body.d
 .busMode #layer svg{display:none}
 .lineCard{padding:12px 28px 12px 0}
 }
+.expoCard .halls{display:flex;gap:4px;margin:11px 0 2px}
+.expoCard .halls button{flex:1;width:auto;justify-content:center;white-space:nowrap;color:#c5dfe9;font-size:12px;background:#173849;padding:7px 3px;line-height:1.3;border-radius:6px;border:1px solid #2d5162}
+.expoCard .halls button[aria-pressed=true],.expoCard .halls button:hover{color:#8ff6ff;border-color:#5cdae3;background:#114a58}
+@media(max-width:380px){.expoCard .halls{gap:3px}.expoCard .halls button{font-size:11px;padding:7px 2px}}
 </style></head>
 <body>
 <header><a class="brand" href="../index.html"><svg viewBox="0 0 40 36" width="36"><path d="M1 33 16 3h10L11 33z" fill="#3187ff"/><path d="M17 33 28 11 33 22 27 33z" fill="#62e6f8"/><path d="M31 33l3.5-7 3.5 7z" fill="white"/></svg><span>NewTimes <b>Connect</b></span></a>
@@ -902,13 +906,13 @@ const types={all:['全部','layout-grid','#61e2fa'],p:['停车场','square-parki
 const records=[], byId={};
 function add(type,id,name,en,lat,lng,extra={}){let a={id,type,name,en,ll:[36+lat/1e6,-115-lng/1e6],...extra};byId[id]=a;records.push(a);return a}
 const venues=[
- ['w','LVCC 西馆','LVCC West Hall',134000,157580,1,'300 Convention Center Dr','1–7999 号展位 · 车辆科技、先进交通与出行。酒店巴士在西馆巴士区停靠。'],
+ ['w','LVCC 西馆','LVCC West Hall',134000,157580,1,'300 Convention Center Dr','3000–7999 号展位 · 车辆科技、先进交通与出行。酒店巴士在西馆巴士区停靠。'],
  ['n','LVCC 北馆','LVCC North Hall',132850,152200,1,'3150 Paradise Rd','10000–16999 号展位 · 机器人、企业 AI、能源及微出行。可由西馆经 Paradise Bridge 前往。'],
- ['c','LVCC 中央馆','LVCC Central Hall',131170,150560,1,'3150 Paradise Rd','20000–23999 号展位 · 影音科技。9 号线在 Central Plaza 靠近单轨车站步道处上车。'],
- ['s','LVCC 南馆','LVCC South Hall',128610,150700,1,'3150 Paradise Rd','30000–32999、40000–41999 号展位 · 配件与零部件。南侧巴士区可乘酒店巴士和机场巴士。'],
+ ['c','LVCC 中央馆','LVCC Central Hall',131170,150560,1,'3150 Paradise Rd','20000–28999 号展位 · 影音科技。9 号线在 Central Plaza 靠近单轨车站步道处上车。'],
+ ['s','LVCC 南馆','LVCC South Hall',128610,150700,1,'3150 Paradise Rd','30000–36999、40000–41999 号展位 · 配件与零部件。南侧巴士区可乘酒店巴士和机场巴士。'],
  ['foundry','CES Foundry','Fontainebleau · Level 4',137200,159100,1,'2777 S Las Vegas Blvd','枫丹白露酒店 4 层。1 月 6–8 日开放，酒店班车乘至 LVCC 西馆后步行。'],
  ['expo','威尼斯人展馆','Venetian Expo',121450,165150,2,'201 Sands Ave','A–D 厅 50000–56999，G 厅 60000–63999（Eureka Park）。酒店巴士在地下，9 号线在 Sands Ave 路边。'],
- ['space','C Space · ARIA','ARIA East Convention Center',108700,177350,3,'3730 S Las Vegas Blvd','ARIA 东会议区。1 月 6–8 日 09:00–18:00 开展 C Space 活动。搭 7 号线至 Tour Bus Area，依标识进入会议区。']
+ ['space','C Space · ARIA','ARIA East Convention Center',105935,177300,3,'3730 S Las Vegas Blvd','ARIA 东会议区。1 月 6–8 日 09:00–18:00 开展 C Space 活动。搭 7 号线至 Tour Bus Area，依标识进入会议区。']
 ].map(([id,n,e,a,b,zone,addr,note])=>add('v',id,n,e,a,b,{zone,addr,note}));
 const hotels=[
  ['wg','西门酒店','Westgate Las Vegas',135660,151340,'3000 Paradise Rd',0,'毗邻 LVCC 北馆，可步行或搭乘付费 Vegas Loop。','westhotel'],
@@ -1042,7 +1046,7 @@ const streets=new Source({keepBuffer:1}).addTo(map), marks=L.layerGroup().addTo(
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 let sat=false, zone=0,active=null,tab='all',saved=false,sort='default',day=6,closing=false;
 const focus=[[36.1278,-115.1608],[36.1332,-115.1542],[36.1232,-115.1673],[36.109,-115.1757]];
-function home(){if(expoNearby())return expoView();let w=map.getSize().x,h=map.getSize().y;map.setView(mobile()&&!zone?[36.1285,-115.1615]:focus[zone],Math.max(13.3,Math.min(zone?16.7:15.7,Math.log2(Math.min(w/(zone?0.017:0.036),h/(zone?0.014:0.029))*360/256))),{animate:false})}
+function home(){if(nearVenue())return venueView();let w=map.getSize().x,h=map.getSize().y;map.setView(mobile()&&!zone?[36.1285,-115.1615]:focus[zone],Math.max(13.3,Math.min(zone?16.7:15.7,Math.log2(Math.min(w/(zone?0.017:0.036),h/(zone?0.014:0.029))*360/256))),{animate:false})}
 function aerial(ll,z=17,wide=false){
  let pt=map.project(ll,z),html='',range=wide?210:60;
  for(let x=Math.floor((pt.x-range)/256);x<=Math.floor((pt.x+range)/256);x++)
@@ -1090,17 +1094,20 @@ function draw(){
  if(current?.type==='b'){
   drawRoute(current,occupied);
  }else{
-  const around=hasOutline();
-  const visible=active==='expo'&&!expoNearby()?ordered:results();
+  const around=outlineId();
+  const visible=current?.type==='v'&&!nearVenue()?ordered:results();
   const all=visible.filter(p=>p.type!=='b'&&p.type!=='v');
   if(current&&current.type!=='v')all.unshift(current);
   if(current&&current.type!=='v')fits(current.ll,50,55,true);
-  for(let v of [byId.w,byId.expo,byId.space,byId.s,byId.c,byId.n,byId.foundry]){
-   if(around&&v.id!=='expo'||!around&&zone&&v.zone!==zone&&v.id!==active)continue;
+  const shown=around?(around==='lvcc'?lvccIds:[around]):['w','expo','space','s','c','n','foundry'];
+  for(const id of shown){
+   const v=byId[id];
+   if(!around&&zone&&v.zone!==zone&&v.id!==active)continue;
    if(around){
-    const center=expoBounds.getCenter(),at=[center.lat-.00022,center.lng];
-    const text=v.name;
-    if(fits(at,mobile()?68:136,mobile()?19:38,true))pin(at,'<div class="venue highlightName">'+I('landmark',15)+text+'</div>','',v.name,()=>openPlace('expo'),500);
+    const center=L.latLngBounds(footprints[id]).getCenter();
+    const at=id==='expo'?[center.lat-.00022,center.lng]:id==='c'?[36.13129,-115.15008]:id==='w'?[36.13406,-115.15724]:center;
+    const text=around==='lvcc'?v.name.replace('LVCC ',''):v.parent?'南'+id[1]+' · '+v.level:v.name;
+    if(fits(at,mobile()?68:136,mobile()?19:38,true))pin(at,'<div class="venue highlightName">'+(around==='lvcc'?'':I('landmark',15))+text+'</div>','',v.name,()=>openPlace(id),500);
     continue
    }
    let big=zoom>15.85||['w','expo','space'].includes(v.id)||v.id===active;
@@ -1112,7 +1119,7 @@ function draw(){
   let items=[],seen=new Set();
   function item(p,ll,key=p.id){if(!seen.has(key)){items.push([p,ll,key]);seen.add(key)}}
   if(current&&current.type!=='v')item(current,current.ll);
-  if(around&&(tab==='all'||active==='expo')){
+  if(around==='expo'&&(tab==='all'||active==='expo')){
    for(let k of ['sands','under']){const line=visible.find(p=>p.type==='b'&&[...p.from,...p.to].includes(k));if(line)item(line,stops[k].slice(0,2),k)}
    for(let id of ['pven','mott','ven','ppa','wing','pa'])if(all.includes(byId[id]))item(byId[id],byId[id].ll)
   }
@@ -1128,6 +1135,9 @@ function draw(){
    let wide=sel||zoom>=16.9||tab!=='all'&&zoom>15.5, txt=p.type==='p'?priceInfo[p.tariff][0]:p.type==='b'?(p.line===10?'机场':p.line+' 号线'):p.name;
    if(around){
     if(p.type==='p')txt=byId[p.hotel].name.replace('酒店','')+'车库';
+    if(key==='west')txt='西馆巴士区';
+    if(key==='south')txt='南馆巴士区';
+    if(key==='plaza')txt='中央广场';
     if(key==='under')txt='地下巴士区';
     if(key==='sands')txt='9 号线路边站';
     wide=sel||zoom>=(mobile()?17.8:16.65);
@@ -1155,7 +1165,7 @@ function draw(){
 map.on('load moveend resize',draw);
 $('layer').onclick=()=>layer(!sat);
 $('plus').onclick=()=>map.zoomIn(.8);$('minus').onclick=()=>map.zoomOut(.8);
-$('reset').onclick=()=>active&&byId[active].type==='b'?routeMap(byId[active]):active==='expo'?expoView():active?map.setView(byId[active].ll,17):home();
+$('reset').onclick=()=>active&&byId[active].type==='b'?routeMap(byId[active]):byId[active]?.type==='v'?venueView():active?map.setView(byId[active].ll,17):home();
 function expand(){document.body.classList.toggle('expanded');let is=document.body.classList.contains('expanded');$('expand').innerHTML=I(is?'minimize':'maximize');$('expand').title=is?'退出全屏':'展开地图';map.invalidateSize({pan:true,animate:false});if(byId[active]?.type==="b")routeMap(byId[active]);else draw()}
 $('expand').onclick=expand;
 
@@ -1170,53 +1180,143 @@ const expoOutline = [
  [36.122117,-115.164764],[36.122091,-115.164388],[36.122052,-115.164329],
  [36.121978,-115.164308]
 ];
-const expoBounds=L.latLngBounds(expoOutline);
-const expoLayer=L.layerGroup([
- L.polygon(expoOutline,{interactive:false,weight:12,color:'#36efff',opacity:.17,fill:false}),
- L.polygon(expoOutline,{interactive:false,weight:6,color:'#002435',opacity:.94,fill:false}),
- L.polygon(expoOutline,{interactive:true,weight:3,color:'#63faff',opacity:1,fillColor:'#00d9ff',fillOpacity:.24})
-  .on('click',()=>{if(active!=='expo')openPlace('expo')})
-]);
-const aliases=new Set(['威尼斯','威尼斯人','威尼斯馆','威尼斯人馆','威尼斯人会展中心','威尼斯人展馆','威尼斯展馆','威尼斯会展中心','威尼斯人展览馆','威尼斯人博览中心','威尼斯人展览中心','金沙会展中心','venetian','venetianexpo','thevenetianexpo','venetianexpoandconventioncenter','sandsexpo','sandsexpocenter']);
-function expoQuery(){return aliases.has($('q').value.normalize('NFKC').toLowerCase().replace(/[\s·-]/g,''))}
-function expoNearby(){return !saved&&(expoQuery()||zone===2&&!$('q').value.trim())}
-function hasOutline(){return active==='expo'||(expoNearby()&&(!active||byId[active].type!=='v'))}
-function syncOutline(){
- const on=hasOutline();
- if(on!==map.hasLayer(expoLayer))on?expoLayer.addTo(map):map.removeLayer(expoLayer);
- $('stage').classList.toggle('nearExpo',on)
+// LVCC and Fontainebleau exteriors from OSM via OpenFreeMap. Shared roofs split
+// approximately using the CES campus plan. South subdivisions and ARIA East
+// are schematic footprints, not surveyed walls. S3 is above the S1 side.
+const footprints={expo:expoOutline,
+w:[[36.134478,-115.158252],[36.1333,-115.158992],[36.133174,-115.159153],[36.133148,-115.159099],[36.133027,-115.159249],[36.133009,-115.159206],[36.132879,-115.159346],[36.132858,-115.159298],[36.132736,-115.159442],[36.132706,-115.159383],[36.132507,-115.159512],[36.132507,-115.158852],[36.132719,-115.158745],[36.132693,-115.158686],[36.132836,-115.158589],[36.132823,-115.157399],[36.132667,-115.157329],[36.132658,-115.155285],[36.13271,-115.155312],[36.13271,-115.155398],[36.135981,-115.156868],[36.135981,-115.158691],[36.135726,-115.158573],[36.13573,-115.158922],[36.135362,-115.158761],[36.135258,-115.158563],[36.134669,-115.158273]],
+n:[[36.133599,-115.151825],[36.133733,-115.151825],[36.133729,-115.151927],[36.133603,-115.151927],[36.133607,-115.15264],[36.133711,-115.15264],[36.133711,-115.152737],[36.133612,-115.152737],[36.133607,-115.153525],[36.13369,-115.153525],[36.13369,-115.153627],[36.133612,-115.153627],[36.133603,-115.154454],[36.132541,-115.154475],[36.132541,-115.154314],[36.13239,-115.154314],[36.132394,-115.153912],[36.132269,-115.153906],[36.132221,-115.15396],[36.132185,-115.153921],[36.132185,-115.151052],[36.133603,-115.151052]],
+c:[[36.132182,-115.152302],[36.131749,-115.152302],[36.131749,-115.152377],[36.130674,-115.152383],[36.13067,-115.152533],[36.130219,-115.152538],[36.130219,-115.152758],[36.12986,-115.152758],[36.129855,-115.152538],[36.129192,-115.152544],[36.129192,-115.151511],[36.129136,-115.151514],[36.129262,-115.151508],[36.129769,-115.151525],[36.129764,-115.150908],[36.129968,-115.150908],[36.129968,-115.151262],[36.130418,-115.151262],[36.130418,-115.147984],[36.131905,-115.147979],[36.131905,-115.149057],[36.132624,-115.149052],[36.132624,-115.150039],[36.132251,-115.150039],[36.132247,-115.151052],[36.132185,-115.151052],[36.132195,-115.153949]],
+s:[[36.129062,-115.152646],[36.129062,-115.15285],[36.128547,-115.152812],[36.128503,-115.153032],[36.128365,-115.15308],[36.128235,-115.152957],[36.128213,-115.15241],[36.128139,-115.15241],[36.128148,-115.151095],[36.128222,-115.151095],[36.128217,-115.148671],[36.128139,-115.148671],[36.128139,-115.148258],[36.128222,-115.148258],[36.128217,-115.147753],[36.128144,-115.147753],[36.128144,-115.147335],[36.128217,-115.147335],[36.128217,-115.147238],[36.128386,-115.147238],[36.128438,-115.146804],[36.129127,-115.146831],[36.129136,-115.151514],[36.129192,-115.151511],[36.129192,-115.152646]],
+foundry:[[36.13687,-115.161197],[36.13677,-115.161138],[36.136458,-115.16162],[36.136363,-115.160317],[36.136358,-115.159335],[36.136415,-115.158933],[36.136389,-115.157479],[36.138655,-115.157452],[36.138711,-115.15749],[36.138715,-115.158616],[36.138529,-115.158616],[36.138464,-115.159094],[36.13875,-115.158654],[36.138759,-115.158965],[36.138585,-115.159442],[36.138815,-115.160097],[36.138772,-115.160274],[36.138685,-115.160156],[36.138499,-115.160118],[36.138434,-115.160344],[36.136878,-115.161341]],
+space:[[36.10557,-115.17763],[36.10598,-115.17763],[36.10612,-115.17756],[36.10632,-115.17755],[36.10638,-115.17737],[36.10638,-115.17704],[36.10612,-115.17697],[36.1057,-115.177],[36.10558,-115.17718]],
+s1:[[36.129062,-115.15285],[36.128547,-115.152812],[36.128551,-115.152957],[36.128434,-115.153075],[36.128295,-115.153048],[36.128235,-115.152957],[36.128213,-115.15241],[36.128139,-115.15241],[36.128148,-115.151095],[36.128222,-115.151095],[36.12822,-115.14991],[36.129133,-115.14991],[36.129192,-115.152646],[36.129062,-115.152646]],
+s2:[[36.128217,-115.148671],[36.128139,-115.148671],[36.128139,-115.148258],[36.128222,-115.148258],[36.128217,-115.147753],[36.128144,-115.147753],[36.128144,-115.147335],[36.128217,-115.147335],[36.128217,-115.147238],[36.128386,-115.147238],[36.128438,-115.146804],[36.129127,-115.146831],[36.129133,-115.14991],[36.12822,-115.14991]],
+};
+const lvccIds=['w','n','c','s'];
+footprints.lvcc=lvccIds.map(id=>[footprints[id]]);
+footprints.s3=footprints.s1;
+byId.lvcc={...byId.c,id:'lvcc',name:'LVCC 会展中心',en:'Las Vegas Convention Center',ll:[36.13191,-115.15307],note:'西馆在 Paradise Rd 西侧，北馆和中央馆相连，南馆在 Desert Inn Rd 以南。请选择具体展馆查看附近设施。'};
+for(const i of [1,2,3]){
+ const id='s'+i,level=i===3?'上层':'下层',side=i===2?'东':'西';
+ byId[id]={...byId.s,id,parent:'s',name:'LVCC 南馆 '+i+' 厅',en:'LVCC South Hall '+i,
+  ll:[36.12865,i===2?-115.14846:-115.15137],level,side,
+  note:'南馆'+level+' · '+side+'侧示意。'+(i===3?'3 厅在楼上，请按 S3 标识上楼。':'1 厅和 2 厅同层，分别靠近 S1 和 S2 门厅。')+' 酒店班车和机场巴士停靠南馆西侧巴士区。'};
 }
-function expoView(extra){
- const bounds=L.latLngBounds(expoOutline);
- if(extra)bounds.extend(extra);
- else{
-  // Keep the hotel garage, the two bus areas and the public streets in view.
-  bounds.extend([36.1196,-115.16992]).extend([36.12542,-115.162]);
+const hallNames={
+ expo:'威尼斯 威尼斯人 威尼斯馆 威尼斯人馆 威尼斯人会展中心 威尼斯人展馆 威尼斯展馆 威尼斯会展中心 威尼斯会议中心 威尼斯人会议中心 威尼斯展览馆 威尼斯人展览馆 威尼斯人博览中心 威尼斯人展览中心 金沙会展中心 venetian venetianexpo venetianexpoconventioncenter venetianexpoandconventioncenter sandsexpo sandsexpocenter',
+ w:'西 西馆 西展馆 西厅 西区 西展厅 西大厅 west westhall hallwest westexhibithall',
+ n:'北 北馆 北展馆 北厅 北区 北展厅 北大厅 north northhall hallnorth northexhibithall',
+ c:'中 中馆 中厅 中央 中央馆 中央展馆 中展馆 中央厅 中央大厅 中央展厅 中心馆 中区 central centralhall hallcentral centerhall center',
+ s:'南 南馆 南展馆 南展区 南厅 南区 南展厅 南大厅 south southhall hallsouth southexhibithall',
+ lvcc:'lvcc lvcccampus 拉斯维加斯会展中心 拉斯维加斯会议中心 拉斯维加斯展览中心 拉斯维加斯展馆 拉斯维加斯会展馆 lasvegasconventioncenter',
+ foundry:'foundry cesfoundry foundry馆 枫丹白露 枫丹白露馆 枫丹白露酒店4层 枫丹白露展馆 fontainebleau fontainebleaulevel4 fontainebleaulasvegas',
+ space:'cspace cspace馆 cspace展馆 cspace园区 cspacecampus cspacearia ariacspace aria ariaeast ariaeastconventioncenter aria东馆 aria东会议区 艾莉亚展馆 艾莉亚馆 咏叹调展馆'
+};
+const hallAliases=new Map();
+for(const [id,names] of Object.entries(hallNames))for(const alias of names.split(' '))hallAliases.set(alias,id);
+function similarWord(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ if(a.length>b.length)return similarWord(b,a);
+ let i=0;while(i<a.length&&a[i]===b[i])i++;
+ if(a.length<b.length)return a.slice(i)===b.slice(i+1);
+ return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
+function matchVenue(raw){
+ let key=raw.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'')
+  .replace(/[館會議廳維號區楓覽]/g,k=>'馆会议厅维号区枫览'['館會議廳維號區楓覽'.indexOf(k)])
+  .replace(/^(?:ces(?:2027|27)?|the)/,'').replace(/centre/g,'center');
+ if(!key||key.length>64)return null;
+ if(hallAliases.has(key))return hallAliases.get(key);
+ key=key.replace(/^(?:lvcc|lasvegasconventioncenter|拉斯维加斯(?:会展|会议|展览)中心)/,'').replace(/lvcc$/,'').replace(/halls$/,'hall');
+ if(hallAliases.has(key))return hallAliases.get(key);
+ const sub=key.replace(/一|one$/g,'1').replace(/二|两|two$/g,'2').replace(/三|three$/g,'3')
+  .match(/^(?:南(?:展?馆|展?厅|区)?第?|south(?:exhibit)?(?:hall)?|hallsouth|s)0*([123])(?:号)?(?:展?馆|展?厅|区|hall)?$/);
+ if(sub)return 's'+sub[1];
+ if(/^[a-z]{3,36}$/.test(key)||/^[\u4e00-\u9fff]{2,12}$/.test(key)){
+  const hits=new Set();
+  for(const [name,id] of hallAliases){
+   if(name.startsWith(key)||(/^[a-z]{5,}$/.test(key)&&similarWord(key,name)))hits.add(id);
+  }
+  if(hits.size===1)return [...hits][0]
  }
- const h=map.getSize().y;
- map.fitBounds(bounds,{paddingTopLeft:mobile()?[26,h<240?41:50]:[90,108],paddingBottomRight:mobile()?[44,h<240?12:21]:[94,98],maxZoom:17.8,animate:false})
+ return null
 }
-function expoRelative(p){
- const a=byId.expo.ll,b=p.ll;
+let cachedSearch,cachedHall;
+function venueQuery(){
+ const value=$('q').value;
+ if(cachedSearch!==value){cachedSearch=value;cachedHall=matchVenue(value)}
+ return cachedHall
+}
+function nearVenue(){
+ if(saved)return null;
+ return $('q').value.trim()?venueQuery():[null,'lvcc','expo','space'][zone]
+}
+function outlineId(){
+ const p=byId[active];
+ return p?.type==='b'?null:p?.type==='v'?p.id:nearVenue()
+}
+const outlineLayer=L.layerGroup().addTo(map);
+let highlighted=null;
+function boundsFor(id){return L.latLngBounds(byId[id].parent?footprints.s:footprints[id])}
+function syncOutline(){
+ const id=outlineId();
+ if(highlighted===id)return;
+ highlighted=id;outlineLayer.clearLayers();
+ $('stage').classList.toggle('nearExpo',!!id);
+ if(!id)return;
+ const v=byId[id];
+ if(v.parent)L.polygon(footprints.s,{interactive:false,color:'#b1eaf5',weight:2,dashArray:'5 5',fillOpacity:.08}).addTo(outlineLayer);
+ const ids=id==='lvcc'?lvccIds:[id];
+ for(const key of ids){
+  const ring=footprints[key];
+  L.polygon(ring,{interactive:false,weight:12,color:'#36efff',opacity:.17,fill:false}).addTo(outlineLayer);
+  L.polygon(ring,{interactive:false,weight:6,color:'#002435',opacity:.94,fill:false}).addTo(outlineLayer);
+  L.polygon(ring,{weight:3,color:'#63faff',opacity:1,fillColor:'#00d9ff',fillOpacity:v.parent ? .36 : .24})
+   .on('click',()=>{if(active!==key)openPlace(key)}).addTo(outlineLayer)
+ }
+}
+function venueView(extra){
+ const id=outlineId();if(!id)return;
+ let bounds=boundsFor(id);
+ if(extra)bounds.extend(extra);
+ else if(id==='expo')bounds.extend([36.1196,-115.16992]).extend([36.12542,-115.162]);
+ else bounds=bounds.pad(id==='lvcc' ? .06 : id==='space' ? .47 : (byId[id].parent||id==='s') ? .12 : .18);
+ const h=map.getSize().y;
+ map.fitBounds(bounds,{paddingTopLeft:mobile()?[24,h<240?41:50]:[84,100],paddingBottomRight:mobile()?[46,h<240?38:48]:[90,95],maxZoom:id==='space'?18.3:17.8,animate:false})
+}
+function venueRelative(p){
+ const a=byId[nearVenue()].ll,b=p.ll;
  const angle=Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0]);
  const side=['北','东北','东','东南','南','西南','西','西北'][(Math.round(angle*4/Math.PI)+8)%8];
  return side+'侧 · '+meters(distance(a,b))
 }
+function outlineNote(p){
+ if(p.parent)return p.level+' · '+p.side+'侧示意。虚线勾出南馆其余部分，分厅位置以官方楼层图为准。';
+ return ({expo:'青色轮廓含相连会议区。',lvcc:'点选任一展馆查看详情。',s:'1、2 厅在下层，3 厅在上层。',space:'青色为 ARIA 东会议区概位。',foundry:'青色为枫丹白露酒店建筑，活动在 4 层。',c:'北侧连接北馆，南侧通往南馆。',n:'南侧连接中央馆，西侧天桥通往西馆。',w:'西馆位于 Paradise Rd 西侧。'})[p.id]+'方位和直线距离以展馆参考点为准。'
+}
+function venueCard(p){
+ const ids=p.zone===1&&p.id!=='foundry'?['w','n','c','s','s1','s2','s3']:[];
+ const choices=ids.map((id,i)=>'<button data-hall="'+id+'" aria-pressed="'+(p.id===id)+'">'+['西馆','北馆','中央馆','南馆','南1','南2','南3'][i]+'</button>').join('');
+ return '<article class="expoCard"><button data-open="'+p.id+'">'+I('landmark',22)+'<span><strong>'+p.name+'</strong><small>'+p.en+' · '+p.addr+'</small></span>'+I('chevron-right',17)+'</button>'+(choices?'<div class="halls">'+choices+'</div>':'')+'<p>'+outlineNote(p)+'</p></article>'
+}
 function venueResults(){
+ const id=nearVenue(),v=byId[id],ll=v.ll;
+ const stopsHere=[[],['west','south','plaza'],['under','sands'],['ar']][v.zone];
+ const dist=p=>p.type==='b'?Math.min(...[...p.from,...p.to].filter(k=>stopsHere.includes(k)).map(k=>distance(ll,stops[k]))):distance(ll,p.ll);
  const nearby=records.filter(p=>{
   if(p.type==='v'||tab!=='all'&&p.type!==tab)return false;
-  if(p.type==='b')return [...p.from,...p.to].some(k=>k==='under'||k==='sands');
-  return distance(p.ll,byId.expo.ll)<=1200;
+  if(p.type==='b')return Number.isFinite(dist(p));
+  return id==='lvcc'?nearest(p,1).d<=2400:dist(p)<=(id==='expo'?1200:2400)
  });
- const dist=p=>p.type==='b'?(p.line===9?distance(byId.expo.ll,stops.sands):distance(byId.expo.ll,stops.under)):distance(byId.expo.ll,p.ll);
  const price=p=>parseInt(priceInfo[p.tariff][0].slice(1),10)||0;
  nearby.sort((a,b)=>sort==='rating'?b.score-a.score:sort==='cost'?price(a)-price(b):dist(a)-dist(b));
  if(sort==='default'&&tab==='all'){
-  const featured=['b9','ppa','mott','ven','pven','wing','pa'];
+  const featured=id==='expo'?['b9','ppa','mott','ven','pven','wing','pa']:['p','h','b','f'].map(t=>nearby.find(p=>p.type===t)?.id);
   const rank=p=>featured.includes(p.id)?featured.indexOf(p.id):featured.length;
   nearby.sort((a,b)=>rank(a)-rank(b))
  }
- if(tab==='all'||tab==='v')nearby.unshift(byId.expo);
+ if(tab==='all'||tab==='v')nearby.unshift(v);
  return nearby
 }
 
@@ -1412,7 +1512,7 @@ const fav=p=>'<button class="fav '+(favorites.has(p.id)?'on':'')+'" data-fav="'+
 const topIds=['prw','wing','b9','ven','pfb','g','b7','wy','ppa','mott','ar','din','pti','wg','pwg','waz','fb','pen','pven','be'];
 const ordered=[...topIds.map(id=>byId[id]),...records.filter(p=>p.type!=='v'&&!topIds.includes(p.id))];
 function results(){
- if(expoNearby())return venueResults();
+ if(nearVenue())return venueResults();
  let q=$('q').value.toLowerCase().trim(),base=saved?[...favorites].map(id=>byId[id]):tab==='b'?lines:tab==='v'?venues:ordered;
  if(q&&!saved&&tab==='all')base=base.concat(venues);
  return base.filter(p=>{
@@ -1442,19 +1542,19 @@ function infoLine(p){
 function card(p){
  if(p.type==='b'&&tab==='b')return lineList(p);
  let {v,d}=nearest(p,zone);
- if(expoNearby()&&p.id==='expo')return '<article class="expoCard"><button data-open="expo">'+I('landmark',22)+'<span><strong>威尼斯人展馆</strong><small>Venetian Expo · 201 Sands Ave</small></span>'+I('chevron-right',17)+'</button><p>青色轮廓含相连会议区。方位和直线距离以展馆参考点为准。</p></article>';
- return '<article class="row" data-id="'+p.id+'"><button class="card" data-open="'+p.id+'">'+cover(p)+'<div class="cardcopy"><div>'+tag(p)+'<small>'+(p.type==='b'?p.line===9?'LVCC ⇄ 威尼斯人':p.line===10?'展区 → LAS':'酒店 ⇄ 展馆':(p.type==='v'?campus[p.zone]:expoNearby()?expoRelative(p):v.name+' · '+meters(d)))+'</small></div><h3>'+p.name+'</h3><div class="en">'+p.en+'</div><div class="meta">'+infoLine(p)+'</div></div></button>'+fav(p)+'</article>'
+ if(nearVenue()===p.id)return venueCard(p);
+ return '<article class="row" data-id="'+p.id+'"><button class="card" data-open="'+p.id+'">'+cover(p)+'<div class="cardcopy"><div>'+tag(p)+'<small>'+(p.type==='b'?p.line===9?'LVCC ⇄ 威尼斯人':p.line===10?'展区 → LAS':'酒店 ⇄ 展馆':(p.type==='v'?campus[p.zone]:nearVenue()?venueRelative(p):v.name+' · '+meters(d)))+'</small></div><h3>'+p.name+'</h3><div class="en">'+p.en+'</div><div class="meta">'+infoLine(p)+'</div></div></button>'+fav(p)+'</article>'
 }
 function bar(){
  $('num').textContent=favorites.size;$('saved').classList.toggle('on',saved);
  $('tabs').innerHTML=Object.entries(types).slice(0,5).map(([k,[n,i,c]])=>'<button data-tab="'+k+'" style="--tone:'+c+'" aria-pressed="'+(tab===k)+'">'+I(i,21)+n+'</button>').join('');
- $('zones').innerHTML=campus.map((v,i)=>'<button data-zone="'+i+'" aria-pressed="'+(i===(expoNearby()?2:zone))+'">'+(i===0?I('map-pin',15):'')+v+'</button>').join('');
+ $('zones').innerHTML=campus.map((v,i)=>'<button data-zone="'+i+'" aria-pressed="'+(i===(byId[nearVenue()]?.zone||zone))+'">'+(i===0?I('map-pin',15):'')+v+'</button>').join('');
  $('legend').innerHTML=['v','p','f','b','h'].map(k=>'<button data-tab="'+k+'" style="--tone:'+types[k][2]+'"><i></i>'+types[k][0]+'</button>').join('');
 }
 function render(keep=false){
  bar();let a=results();
  let options={default:'综合推荐',dist:'距离最近',...(tab==='p'?{cost:'价格最低'}:tab==='f'?{rating:'评分最高'}:{})};
- $('sorter').innerHTML='<strong>'+(saved?'我的收藏':expoNearby()?'展馆周边':$('q').value?'搜索结果':tab==='all'?'周边推荐':types[tab][0])+' <span>'+a.length+'</span></strong>'+(saved?btn('exit','退出收藏','x'):tab==='b'?btn('source','官方时刻表','calendar-days'):'<label>'+I('arrow-up-down',14)+'<select aria-label="排序" id="sort">'+Object.entries(options).map(([k,v])=>'<option value="'+k+'" '+(sort===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+I('chevron-down',13)+'</label>');
+ $('sorter').innerHTML='<strong>'+(saved?'我的收藏':nearVenue()?'展馆周边':$('q').value?'搜索结果':tab==='all'?'周边推荐':types[tab][0])+' <span>'+a.length+'</span></strong>'+(saved?btn('exit','退出收藏','x'):tab==='b'?btn('source','官方时刻表','calendar-days'):'<label>'+I('arrow-up-down',14)+'<select aria-label="排序" id="sort">'+Object.entries(options).map(([k,v])=>'<option value="'+k+'" '+(sort===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+I('chevron-down',13)+'</label>');
  if($('sort'))$('sort').onchange=e=>{sort=e.target.value;render()};
  let box=$('list'),top=box.scrollTop;
  box.innerHTML=(tab==='p'?'<p class="alert">'+I('info',16)+'<span>LVCC 和 Venetian Expo 不提供公众停车。下列为周边酒店车库，展期可能限停或加价。</span></p>':tab==='b'?'<div class="alert"><span>1 月 5–9 日 · 点线路查看下车酒店、步行接驳与班次。</span></div>':'')+(a.map(card).join('')||'<div class="empty">'+I(saved?'bookmark':'search',32)+'<p>'+(saved?'当前没有符合条件的收藏':'没有匹配的地点或线路')+'</p>'+btn('clear','查看全部','map')+'</div>')+(tab==='b'?panel('媒体日专车 · 仅限媒体证','<p>1 月 4 日 13:00–15:00、5 日 06:30–10:30 从指定酒店去曼德勒海湾，每 30 分钟一班。其他时段展馆间接驳见官方表。</p>'+link(mediaFlyer,'媒体日站点与班次')):'')+'<p class="foot">距离为到展馆参考点的直线估算 · 非步行里程<br>停车缩略图 © Esri 及其影像提供商<br>数据核对 2026.12.22 · '+btn('help','查看来源')+'</p>';
@@ -1486,7 +1586,7 @@ function details(p){
   html+='<div class="actions">'+link(guide(p),'到酒店','navigation','primary')+link(officialHotels,'CES 酒店指南')+'</div>'+panel(p.line?'班车 · '+p.line+' 号线':'抵达展馆','<p>'+p.note+'</p>'+(p.line?rowLink(byId['b'+p.line]):'')+link(guide(v,'walking',p),'步行至'+v.name+' · 直线 '+meters(d),'footprints'));
   let near=parks.concat(foods).filter(a=>a.hotel===p.id);if(near.length)html+=panel('酒店内及周边',near.map(rowLink).join(''));
  }else{
-  html+='<p>'+p.note+'</p>'+(p.id==='expo'?'<p class="alert">青色边线为展馆及相连会议区的建筑外轮廓，来自 OpenStreetMap。展厅分布请查看官方楼层图。</p>':'')+'<div class="actions">'+link(ces+'media/'+pdfs[p.zone],'官方楼层图','map','primary')+link(guide(p,'walking'),'步行导航','footprints')+'</div>'+panel('附近停车场 · 直线距离',parks.slice().sort((a,b)=>distance(a.ll,p.ll)-distance(b.ll,p.ll)).slice(0,3).map(a=>'<div>'+rowLink(a)+'<small>距本馆约 '+meters(distance(a.ll,p.ll))+'</small></div>').join(''))+link(times,'官方开放时间');
+  html+='<p>'+p.note+'</p>'+'<p class="alert">'+outlineNote(p)+' 建筑轮廓参考 OpenStreetMap，展区边界为示意。</p>' +'<div class="actions">'+link(ces+'media/'+pdfs[p.zone],'官方楼层图','map','primary')+link(guide(p,'walking'),'步行导航','footprints')+'</div>'+panel('附近停车场 · 直线距离',parks.slice().sort((a,b)=>distance(a.ll,p.ll)-distance(b.ll,p.ll)).slice(0,3).map(a=>'<div>'+rowLink(a)+'<small>距本馆约 '+meters(distance(a.ll,p.ll))+'</small></div>').join(''))+link(times,'官方开放时间');
  }
  return html
 }
@@ -1496,9 +1596,9 @@ function openPlace(id){
  if(document.body.classList.contains('expanded'))expand();
  if(!active)lastView=[map.getCenter(),map.getZoom(),sat];
  active=id;document.body.classList.add('detail');$('detail').hidden=false;
- $('detail').innerHTML='<div class="back">'+btn('back','返回列表','arrow-left')+tag(p)+fav(p)+'</div><div class="detailContent"><h2>'+p.name+'</h2><div class="en">'+p.en+'</div><div id="gpsDistance" hidden></div>'+(expoNearby()&&['p','h','f'].includes(p.type)?'<div class="compare">展馆'+expoRelative(p)+btn('compare','同屏查看','map')+'</div>':'')+details(p)+'</div>';
+ $('detail').innerHTML='<div class="back">'+btn('back','返回列表','arrow-left')+tag(p)+fav(p)+'</div><div class="detailContent"><h2>'+p.name+'</h2><div class="en">'+p.en+'</div><div id="gpsDistance" hidden></div>'+(nearVenue()&&['p','h','f'].includes(p.type)?'<div class="compare">展馆'+venueRelative(p)+btn('compare','同屏查看','map')+'</div>':'')+details(p)+'</div>';
  gps.update();map.invalidateSize({animate:false});routeMap(p);
- if(id==='expo')expoView();
+ if(p.type==='v')venueView();
  else if(p.type!=='b'){layer(p.type==='p');map.setView(p.ll,p.type==='p'?17.6:16.75,{animate:false})}
  draw()
 }
@@ -1511,14 +1611,14 @@ function back(){
 function filter(t='all',z=zone,save=saved,clear=true){
  if(document.body.classList.contains('expanded'))expand();
  if(active)back();tab=t;zone=z;saved=save;sort='default';if(clear)$('q').value='';render();home();
- if(!expoNearby()&&(saved||$('q').value)&&results().length)map.fitBounds(results().map(p=>p.ll),{maxZoom:16.3,padding:[64,74],animate:false})
+ if(!nearVenue()&&(saved||$('q').value)&&results().length)map.fitBounds(results().map(p=>p.ll),{maxZoom:16.3,padding:[64,74],animate:false})
 }
 function modal(t,html){
  $('modal').innerHTML='<div class="heading"><h2>'+t+'</h2><button class="square" aria-label="关闭" data-do="close">'+I('x')+'</button></div>'+html;$('modal').showModal()
 }
 function selectStop(s){let choices=lines.filter(l=>[...l.from,...l.to].includes(s)&&results().includes(l));if(choices.length===1)return openPlace(choices[0].id);modal(stops[s][2],'<p>'+stops[s][3]+' · 选择线路查看时刻表</p>'+choices.map(rowLink).join(''))}
 function help(){
- modal('使用说明与数据来源','<p>点击地点查看实景、联系餐厅或打开导航。选择威尼斯人展区后，可查看展馆参考点 1.2 公里内的设施。其他展区显示距任一参考点 2.4 公里以内的地点及相关班车。收藏仅保存在本设备。</p>'+
+ modal('使用说明与数据来源','<p>试试输入“西馆”或“West Hall”、“南1馆”或“South 1”定位展馆。青色显示建筑或分区概况。点击地点查看实景、联系餐厅或打开导航。选择威尼斯人展区后，可查看展馆参考点 1.2 公里内的设施。其他展区显示距任一参考点 2.4 公里以内的地点及相关班车。收藏仅保存在本设备。</p>'+
  panel('我的位置','<p>在手机浏览器中点“我的位置”并授权。蓝点是设备位置，圆圈表示估计精度。再次点击可回到蓝点，点 × 停止定位。室内可能偏移，无法识别楼层或展位。</p><p>本页不保存或上传定位坐标。卫星图按视野联网载入，外部导航和订位服务按各自的隐私条款运行。</p>')+
  panel('CES 2027 · 1 月 6–9 日','<p>主要展厅 6 日 10:00–18:00，7、8 日 09:00–18:00，9 日 09:00–16:00。Foundry 和 C Space 活动日期另见各馆说明。</p>'+link(campuses,'官方展区')+link(times,'开放时间')+link(transport,'交通公告')+link(flyer,'时刻表')+link(mediaFlyer,'媒体日专车'))+
  panel('行前核对','<p>LVCC 和 Venetian Expo 不提供公众停车。酒店及第三方指南为 2026 年常规费率，不代表展会收费或可用车位。卫星图为 Esri 历史影像，并非实时。点位为建筑或区域概位，距离为直线估算。</p>'+link(fees,'2026 停车费')+link(officialHotels,'官方酒店'))+
@@ -1527,7 +1627,7 @@ function help(){
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
  let d=el.dataset;
- if(d.do==='compare'){expoView(byId[active].ll);return}
+ if(d.do==='compare'){venueView(byId[active].ll);return}
  if(d.open){if($('modal').open)$('modal').close();openPlace(d.open)}
  if(d.day){day=+d.day;$('schedule').innerHTML=scheduleHtml(byId[active])}
  if(d.stop||d.hotelstop){
@@ -1535,8 +1635,9 @@ document.addEventListener('click',e=>{
   d.stop?showStop(d.stop):showHotelStop(d.hotelstop);
  }
  if(d.fullroute)routeMap(byId[active]);
- if(d.tab)filter(d.tab,zone,saved,!expoQuery());
- if(d.zone)filter(tab,+d.zone,saved,expoQuery());
+ if(d.hall){$('q').value=byId[d.hall].en;filter('all',0,false,false);return}
+ if(d.tab)filter(d.tab,zone,saved,!venueQuery());
+ if(d.zone)filter(tab,+d.zone,saved,!!venueQuery());
  if(d.fav){
   if(favorites.has(d.fav))favorites.delete(d.fav);else favorites.add(d.fav);
   try{localStorage.setItem('nt.ces27.saved',JSON.stringify([...favorites]))}catch{$('toast').textContent='当前浏览器仅支持本次收藏';$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,2500)}
@@ -1546,17 +1647,24 @@ document.addEventListener('click',e=>{
 });
 $('saved').onclick=()=>filter('all',0,!saved);
 $('help').onclick=help;
-$('q').oninput=()=>{sort='default';render();if(expoNearby())return expoView();let a=results();if($('q').value&&a.length)map.fitBounds(a.map(p=>p.ll),{padding:[75,75],maxZoom:16.6,animate:false});else home()};
+$('q').oninput=()=>{sort='default';render();if(nearVenue())return venueView();let a=results();if($('q').value&&a.length)map.fitBounds(a.map(p=>p.ll),{padding:[75,75],maxZoom:16.6,animate:false});else home()};
 $('list').onmouseover=e=>{let id=e.target.closest('article')?.dataset.id;document.querySelectorAll('.pin.hover').forEach(p=>p.classList.remove('hover'));if(id)document.querySelectorAll('.marker-'+id).forEach(p=>p.classList.add('hover'))};
 $('list').onmouseleave=()=>document.querySelectorAll('.pin.hover').forEach(p=>p.classList.remove('hover'));
-document.onkeydown=e=>{if($('modal').open)return;
+document.onkeydown=e=>{if(e.isComposing||e.keyCode===229||$('modal').open)return;
  if(e.key==='Escape'){if(document.body.classList.contains('expanded'))expand();else if(active)back();else filter('all',0,false)}
  if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();if(active)back();$('q').focus()}
- if(e.key==='Enter'&&document.activeElement===$('q')&&results().length){$('q').blur();openPlace(results()[0].id)}
+ if(e.key==='Enter'&&document.activeElement===$('q')&&(nearVenue()||results().length)){$('q').blur();openPlace(nearVenue()||results()[0].id)}
 };
 function clock(){$('clock').innerHTML=I('clock-3',15)+' 拉斯维加斯 <b>'+new Date().toLocaleTimeString('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit'})+'</b>'}
-window.addEventListener('hashchange',()=>{if(location.hash==='#expo'){$('q').value='威尼斯馆';filter('all',0,false,false)}});
-if(location.hash==='#expo')$('q').value='威尼斯馆';
+function hashVenue(){
+ const token=location.hash.slice(1).toLowerCase();
+ const id=token==='expo'?'expo':matchVenue(token);
+ if(!id)return;
+ $('q').value=id==='expo'?'威尼斯馆':byId[id].en;
+ if(map._loaded)filter('all',0,false,false)
+}
+window.addEventListener('hashchange',hashVenue);
+hashVenue();
 clock();setInterval(clock,15000);layer(false);home();render();
 new ResizeObserver(()=>{map.invalidateSize({animate:false})}).observe($('stage'));
 
