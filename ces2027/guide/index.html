@@ -691,7 +691,7 @@ body.expanded #stage{position:fixed;inset:0;z-index:10}body.detail #intro,body.d
 @media(max-width:960px){#legend,#clock{display:none}main{grid-template-columns:350px 1fr}#intro{padding:19px 17px 0}#sorter{padding:14px 16px 5px}#list,.detailContent{padding-left:16px;padding-right:16px}.cardcopy small{max-width:calc(100% - 80px)}#zones button{padding:6px 9px}.brand{font-size:18px}#saved{padding:7px 9px}}
 @media(max-width:760px){
  header{height:54px;padding:0 14px;gap:10px}.brand{font-size:16px;gap:6px}.brand svg{width:26px}nav{margin-left:auto;gap:0}nav strong,nav a svg,#saved span,header .spacer,#clock,kbd{display:none}nav a{font-size:12px}#saved{padding:5px 6px;gap:3px}#help{width:22px}
- main{height:calc(100dvh - 54px);grid-template-columns:100%;grid-template-rows:145px clamp(194px,35dvh,440px) 1fr}
+ main{height:calc(100dvh - 54px);grid-template-columns:100%;grid-template-rows:145px calc(clamp(194px,35dvh,440px) + 21px) 1fr}
  aside,#intro{display:contents}#stage{grid-row:2;grid-column:1;border-block:1px solid #35465a}
  #intro{display:grid;grid-column:1;grid-row:1;padding:10px 14px 0;grid-template-columns:auto 1fr;grid-template-rows:28px 46px 1fr}
  h1,h1 span{font-size:18px;white-space:nowrap}.subtitle{font-size:10px;gap:4px;justify-content:end;margin:0}.subtitle svg,.subtitle em{display:none}.subtitle{font-size:0}.subtitle svg:last-of-type{display:none}.subtitle:after{content:'1 月 6 – 9 日 · 拉斯维加斯';font-size:11px}
@@ -700,10 +700,10 @@ body.expanded #stage{position:fixed;inset:0;z-index:10}body.detail #intro,body.d
  #sorter{padding:10px 15px 3px;font-size:14px}#listbox,#detail{grid-column:1;grid-row:3;overflow:hidden}
  #list{padding-bottom:calc(25px + env(safe-area-inset-bottom))}.card{padding:12px 0;gap:13px}.cover,.busArt{height:86px;width:88px}.en{margin:0 0 4px}.fav{top:8px}h3{margin-top:3px;font-size:15px}.row:hover{box-shadow:none;background:none}
  #zones{inset:8px auto auto 8px;gap:0;padding:3px;border-radius:9px}#zones button{font-size:11px;padding:6px 9px;gap:3px}#tools{right:9px;bottom:21px;gap:6px}#tools button,#tools>button{width:34px;height:34px;border-radius:9px}#tools>div{border-radius:9px}#tools svg{width:16px;height:16px}#layer{width:65px;height:48px;bottom:20px;left:9px;border-radius:8px;border-width:1px}#layer span{font-size:10px;padding:2px}#credit{font-size:8px}
- body.detail main{grid-template-rows:0 min(35dvh,320px) 1fr}body.detail #zones{display:none}.back{padding:8px 16px}.back .action{padding:6px 10px}.detailContent{padding-top:10px}.detailContent h2{font-size:19px}.detailContent>.en{margin:0 0 10px;font-size:12px}.detailContent .cover,.heroLink{height:154px}#routeNote{bottom:17px;font-size:10px;padding:6px}body.expanded #stage{height:100dvh}.cardcopy small{max-width:calc(100% - 83px)}
+ body.detail main{grid-template-rows:0 calc(min(35dvh,320px) + 21px) 1fr}body.detail #zones{display:none}.back{padding:8px 16px}.back .action{padding:6px 10px}.detailContent{padding-top:10px}.detailContent h2{font-size:19px}.detailContent>.en{margin:0 0 10px;font-size:12px}.detailContent .cover,.heroLink{height:154px}#routeNote{bottom:17px;font-size:10px;padding:6px}body.expanded #stage{height:100dvh}.cardcopy small{max-width:calc(100% - 83px)}
 }
 @media(max-width:370px){#help{display:none}.brand{font-size:14px}header{gap:7px}.cover,.busArt{width:70px}.subtitle:after{font-size:10px;content:'2027.01.06 – 01.09'}#zones button{padding:6px 7px}.cardcopy small{font-size:10px}.action{padding:8px}}
-@media(max-height:680px) and (max-width:760px){main{grid-template-rows:110px 30dvh 1fr}#intro{grid-template-rows:22px 42px 1fr;padding-top:6px}#tabs button{display:flex;justify-content:center;gap:3px}#tabs svg{width:14px;height:15px}#tools>div{display:none}.expanded #tools>div{display:block}}
+@media(max-height:680px) and (max-width:760px){main{grid-template-rows:110px calc(30dvh + 21px) 1fr}#intro{grid-template-rows:22px 42px 1fr;padding-top:6px}#tabs button{display:flex;justify-content:center;gap:3px}#tabs svg{width:14px;height:15px}#tools>div{display:none}.expanded #tools>div{display:block}}
 @media(max-width:760px){
  #help{display:flex}.poi{min-width:28px;height:28px;padding:0 4px}.poi svg{width:15px;height:15px}.poi b{font-size:16px}.venue,.stop{font-size:11px;padding:5px 7px;gap:4px}.road{font-size:10px}.stop{max-width:125px;white-space:normal}.marker-b10 .poi{min-width:28px}
 }
@@ -795,6 +795,17 @@ body.expanded #stage{position:fixed;inset:0;z-index:10}body.detail #intro,body.d
 .expoCard .halls button{flex:1;width:auto;justify-content:center;white-space:nowrap;color:#c5dfe9;font-size:12px;background:#173849;padding:7px 3px;line-height:1.3;border-radius:6px;border:1px solid #2d5162}
 .expoCard .halls button[aria-pressed=true],.expoCard .halls button:hover{color:#8ff6ff;border-color:#5cdae3;background:#114a58}
 @media(max-width:380px){.expoCard .halls{gap:3px}.expoCard .halls button{font-size:11px;padding:7px 2px}}
+
+.mapSignature{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:12px;padding:3px 14px;border-top:1px solid #203049;background:#0d1728;color:#91a6bf;font:400 11px/16px "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;letter-spacing:0;text-align:center}
+.mapSignature span{white-space:nowrap}
+.mapSignature a{color:inherit;text-decoration:none;font-variant-numeric:tabular-nums;user-select:text}
+.mapSignature a:is(:hover,:focus-visible){color:#b7e6ee;text-decoration:underline}
+@media(max-width:760px){.mapSignature{justify-content:center;column-gap:8px;font-size:10px;padding:2px 4px}}
+@media(max-width:355px){.mapSignature{column-gap:5px;font-size:9px}}
+
+#stage{display:flex;flex-direction:column}
+.mapViewport{position:relative;flex:1;min-height:0;overflow:hidden}
+body.expanded .mapSignature{padding-bottom:calc(3px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
 <header><a class="brand" href="../index.html"><svg viewBox="0 0 40 36" width="36"><path d="M1 33 16 3h10L11 33z" fill="#3187ff"/><path d="M17 33 28 11 33 22 27 33z" fill="#62e6f8"/><path d="M31 33l3.5-7 3.5 7z" fill="white"/></svg><span>NewTimes <b>Connect</b></span></a>
@@ -810,14 +821,14 @@ body.expanded #stage{position:fixed;inset:0;z-index:10}body.detail #intro,body.d
 <section id="listbox"><div id="sorter"></div><div id="list"></div></section>
 <section hidden id="detail"></section>
 </aside>
-<div id="stage">
+<div id="stage"><div class="mapViewport">
 <div id="map"></div>
 <div id="zones"></div><div id="north" aria-label="地图上方为北"><b>北</b><span></span></div>
 <div id="tools"><button id="expand" title="展开地图" aria-label="展开地图"><i data-i="maximize"></i></button><button id="reset" title="回到展区" aria-label="回到展区"><i data-i="scan"></i></button><div><button id="plus" aria-label="放大"><i data-i="plus"></i></button><button id="minus" aria-label="缩小"><i data-i="minus"></i></button></div></div>
 <button id="layer"></button>
 <div id="myPosition"><button type="button" id="locate" title="我的位置" aria-label="我的位置"><i data-i="locate-fixed"></i><span id="gpsLabel" role="status">我的位置</span></button><button type="button" hidden id="gpsOff" aria-label="停止定位" title="停止定位"><i data-i="x"></i></button></div>
 <div id="legend"></div>
-<div id="routeNote" hidden></div><div id="credit"></div></div></main>
+<div id="routeNote" hidden></div><div id="credit"></div></div><div class="mapSignature" lang="zh-CN"><span>深圳新时代国际展览有限公司 制作</span> <span>联系电话：<a href="tel:+8613602583707">13602583707</a>（微信）</span></div></div></main>
 <dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
 <!-- BSD 2-Clause License
 
