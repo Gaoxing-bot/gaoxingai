@@ -1432,16 +1432,16 @@ function hotelGroup(s){
 }
 function busDetail(p){
  const hotel=p.line<9;
- let content='<div class="summary">'+infoLine(p)+'</div>';
+ let content='<div class="summary">'+infoLine(p)+'</div>'+(p.note?'<p>'+p.note+'</p>':'');
  if(hotel){
   content+=panel('酒店下车点 · '+p.from.length+' 站 / '+p.served.length+' 家酒店',p.from.map(hotelGroup).join('')+
    '<p class="tip">点酒店查下车位置、站点全景和步行导航。站点按官方编号列出，停靠顺序以现场为准。</p>')+
-   panel(p.line<3?'展馆乘车点 · 仅 LVCC':'展馆乘车点 · 任选一处',p.to.map(stopRow).join(''))
+   panel(p.to.includes('under')?'展馆乘车点':'展馆乘车点 · LVCC',p.to.map(stopRow).join(''))
  }else{
   content+=panel(p.line===9?'双向直达 · 不停酒店':'送机专线 · 不停酒店',[...p.from,...p.to].map(stopRow).join(''))
  }
  return content+panel('1 月班次 · 拉斯维加斯当地时间','<div id="schedule">'+scheduleHtml(p)+'</div>')+
- '<div class="actions">'+link(hotel?stopHotels[p.from[0]].poster:flyer,'官方站点表','calendar-days','primary')+link(busHub,'交通运营方')+link(transport,'交通公告')+'</div>'
+ '<div class="actions">'+link(p.poster||(hotel?stopHotels[p.from[0]].poster:flyer),'官方站点表','calendar-days','primary')+link(busHub,'交通运营方')+link(transport,'交通公告')+'</div>'
 }
 function showHotelStop(h){
  const s=Object.keys(stopHotels).find(k=>stopHotels[k].hotels.includes(h));if(!s)return;
@@ -1510,6 +1510,110 @@ function drawRoute(p,occupied){
  }
 }
 
+// Only the published directory is fetched. No location, search or user identifiers.
+const travelSync=(()=>{
+ const key='nt.ces27.public.v1'
+ const origin='https://expoease-ces27-meet.ntsourcing-michael.chatgpt.site'
+ const base=new Map(records.map(r=>[r.id,r]))
+ const stopsKeys=Object.keys(stops),pickupKeys=Object.keys(stopHotels)
+ const originalLabels=Object.fromEntries(Object.entries(stops).map(([k,v])=>[k,v[2]]))
+ const routeFor=k=>lines.find(l=>l.line<9&&l.from.includes(k))
+ const editableLinks=['photo','site','book','menu','source','poster','panorama','gallery','review']
+ let version=0,updated=0,loading=false,last=0
+ function valid(feed){
+  if(feed?.schema!==1||!Number.isSafeInteger(feed.version)||!Number.isSafeInteger(feed.updated)||!Array.isArray(feed.rows)||feed.rows.length>220)return false
+  const map=new Map(feed.rows.map(r=>[r.id,r]))
+  if(map.size!==feed.rows.length||!stopsKeys.every(k=>map.has('stop_'+k))||![...venues,...hotels.filter(h=>base.has(h.id)),...lines].every(p=>map.has(p.id)))return false
+  return feed.rows.every(r=>{
+   if(!/^[a-z][a-z0-9_]{0,30}$/.test(r.id)||r.id in Object.prototype)return false
+   if(r.type==='stop'){if(!r.id.startsWith('stop_')||!stopsKeys.includes(r.id.slice(5)))return false}
+   else if(base.has(r.id)?base.get(r.id).type!==r.type:!(/^new_[a-f0-9]{20}$/.test(r.id)&&['f','h','p'].includes(r.type)))return false
+   if(typeof r.name!=='string'||typeof r.en!=='string'||Object.values(r).some(v=>!['string','boolean','number'].includes(typeof v)||/[<>"\u0000]/.test(String(v))))return false
+   if(editableLinks.some(k=>r[k]&&!/^https:\/\/[^\s\\]+$/i.test(r[k])&&!(k==='book'&&/^tel:\+?\d{7,15}$/.test(r[k]))))return false
+   if(r.type==='b')return (base.get(r.id).line>=9||r.to.split(',').every(k=>['west','south','under'].includes(k)))&&[5,6,7,8,9].every(d=>typeof r['day'+d]==='string')
+   if(!(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&r.lat>=36.065&&r.lat<=36.184&&r.lng>=-115.202&&r.lng<=-115.116))return false
+   if(['p','f'].includes(r.type)&&map.get(r.hotel)?.type!=='h')return false
+   if(r.type==='p'&&typeof r.price!=='string')return false
+   if(r.type==='f'&&(!Number.isFinite(r.score)||!['book','site','menu','review','gallery','t','examples'].every(k=>typeof r[k]==='string')))return false
+   if(r.type==='h'&&(pickupKeys.includes(r.id)?r.pickup!==r.id:r.pickup&&!pickupKeys.includes(r.pickup)))return false
+   return true
+  })
+ }
+ function apply(feed){
+  if(!valid(feed))throw Error('Invalid catalogue')
+  const rows=feed.rows
+  for(const r of records)delete byId[r.id]
+  for(const a of [records,hotels,foods,parks])a.length=0
+  for(const k of pickupKeys)stopHotels[k].hotels=[]
+  for(const r of rows){
+   if(r.type==='stop'){
+    const k=r.id.slice(5)
+    stops[k]=[r.lat,r.lng,r.name,r.en]
+    if(stopHotels[k])stopHotels[k].panorama=r.panorama
+    else if(originalLabels[k]!==r.name)busNames[k]=r.name
+    continue
+   }
+   const p=base.get(r.id)||{id:r.id,type:r.type}
+   p.name=r.name;p.en=r.en;p.note=r.note
+   if(r.type!=='b'){p.addr=r.addr;p.ll=[r.lat,r.lng]}
+   if(r.type==='p'){
+    p.tariff='fee_'+r.id;priceInfo[p.tariff]=[r.price,r.rate,r.source]
+    p.near=r.near;p.period=r.period;p.hotel=r.hotel;parks.push(p)
+   }
+   if(r.type==='h'){
+    p.line=r.pickup?routeFor(r.pickup).line:0
+    if(r.pickup)stopHotels[r.pickup].hotels.push(r.id)
+    hotels.push(p)
+   }
+   if(r.type==='f'){
+    for(const f of ['style','t','score','count','site','book','menu','review','hours','dish','hotel','gallery','asof'])p[f]=r[f]
+    if(r.examples)menuExamples[p.id]=r.examples.split('\n').map(v=>v.split('|').map(x=>x.trim()))
+    else delete menuExamples[p.id]
+    foods.push(p)
+   }
+   if(['h','f'].includes(r.type)){
+    p.img=r.photo?'cover_'+p.id:null
+    if(p.img)photos[p.img]=r.photo
+   }
+   if(r.type==='b'){
+    p.price=r.price;p.frequency=r.frequency;p.poster=r.poster
+    if(p.line<9)p.to=r.to.split(',')
+    p.times={}
+    for(let d=5;d<=9;d++)p.times[d]=r['day'+d]?r['day'+d].split('\n').map(l=>l.split('|').map(v=>v.trim())):[]
+   }
+   byId[r.id]=p;records.push(p)
+  }
+  for(const line of lines){
+   line.served=hotels.filter(h=>h.line===line.line)
+   line.ll=stops[line.from[0]].slice(0,2)
+  }
+  version=feed.version;updated=feed.updated
+ }
+ try{const feed=JSON.parse(localStorage.getItem(key));if(feed?.version>0)apply(feed)}catch{}
+ function stamp(){return updated?'地图更新 '+new Date(updated).toLocaleDateString('zh-CN',{timeZone:'America/Los_Angeles'}):'基础数据 2026.12.22'}
+ async function sync(){
+  if(loading||Date.now()-last<15000)return
+  loading=true;last=Date.now()
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000)
+  try{
+   const res=await fetch(origin+'/connect/travel',{signal:c.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+   if(!res.ok)return
+   const feed=await res.json()
+   if(feed.version===version||!valid(feed))return
+   try{localStorage.setItem(key,JSON.stringify(feed))}catch{}
+   if(active||$('modal').open){
+    const notice=$('toast');notice.textContent='地图资料已更新，返回列表后刷新可查看。';notice.hidden=false
+    setTimeout(()=>notice.hidden=true,4200);last=0;return
+   }
+   apply(feed)
+   for(const id of favorites)if(!byId[id])favorites.delete(id)
+   ordered.splice(0,ordered.length,...topIds.map(id=>byId[id]).filter(Boolean),...records.filter(p=>p.type!=='v'&&!topIds.includes(p.id)))
+   render(true)
+  }catch{}finally{clearTimeout(timer);loading=false}
+ }
+ return {sync,stamp}
+})()
+
 const link=(href,t,icon='external-link',cl='')=>'<a class="action '+cl+'" href="'+href+'" '+(href.startsWith('tel:')?'':'target="_blank" rel="noopener"')+'>'+I(icon,16)+t+'</a>';
 const btn=(action,t,ic='',cl='')=>'<button data-do="'+action+'" class="action '+cl+'">'+(ic?I(ic,16):'')+t+'</button>';
 const placeUrl=(q)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Las Vegas, NV');
@@ -1521,7 +1625,7 @@ let favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem('nt.ces27.saved')||'[]').filter(id=>byId[id]))}catch{}
 const fav=p=>'<button class="fav '+(favorites.has(p.id)?'on':'')+'" data-fav="'+p.id+'" aria-label="'+(favorites.has(p.id)?'取消收藏':'收藏')+p.name+'" aria-pressed="'+favorites.has(p.id)+'">'+I('bookmark',19)+'</button>';
 const topIds=['prw','wing','b9','ven','pfb','g','b7','wy','ppa','mott','ar','din','pti','wg','pwg','waz','fb','pen','pven','be'];
-const ordered=[...topIds.map(id=>byId[id]),...records.filter(p=>p.type!=='v'&&!topIds.includes(p.id))];
+const ordered=[...topIds.map(id=>byId[id]).filter(Boolean),...records.filter(p=>p.type!=='v'&&!topIds.includes(p.id))];
 function results(){
  if(nearVenue())return venueResults();
  let q=$('q').value.toLowerCase().trim(),base=saved?[...favorites].map(id=>byId[id]):tab==='b'?lines:tab==='v'?venues:ordered;
@@ -1544,9 +1648,9 @@ function cover(p,big=false){
 }
 document.addEventListener('error',e=>{let img=e.target;if(img.classList?.contains('photo'))img.outerHTML='<span class="noimage">图片未载入</span>';else if(img.parentElement?.classList.contains('aerial')){let a=img.parentElement;img.remove();if(!a.childElementCount)a.innerHTML='<span class=noimage>卫星图未载入</span>'}},true);
 function infoLine(p){
- if(p.type==='p'){let r=priceInfo[p.tariff][0];return '<b class="blue">'+r+'</b>'+(r==='免费'?'':' / 天')+'<span> · 2026 参考</span>'}
+ if(p.type==='p'){let r=priceInfo[p.tariff][0];return '<b class="blue">'+r+'</b>'+(r==='免费'?'':' / 天')+'<span> · '+(p.period||'2026 参考')+'</span>'}
  if(p.type==='f')return '<b class="gold">'+I('star',13)+' '+p.score.toFixed(1)+'</b><span> ('+p.count+')</span> · '+p.style;
- if(p.type==='b')return '<b class="purple">'+(p.line===10?'$10 单程':'凭证免费')+'</b> · '+(p.line===9?'每 10 分钟':p.line===10?'每 30 分钟':p.line===7?'每 20–30 分钟':'分时运营');
+ if(p.type==='b')return '<b class="purple">'+(p.price||(p.line===10?'$10 单程':'凭证免费'))+'</b> · '+(p.frequency||(p.line===9?'每 10 分钟':p.line===10?'每 30 分钟':p.line===7?'每 20–30 分钟':'分时运营'));
  if(p.type==='h')return '<b class="green">'+(p.line?p.line+' 号线':'位置')+'</b> · '+p.note;
  return p.addr
 }
@@ -1568,14 +1672,14 @@ function render(keep=false){
  $('sorter').innerHTML='<strong>'+(saved?'我的收藏':nearVenue()?'展馆周边':$('q').value?'搜索结果':tab==='all'?'周边推荐':types[tab][0])+' <span>'+a.length+'</span></strong>'+(saved?btn('exit','退出收藏','x'):tab==='b'?btn('source','官方时刻表','calendar-days'):'<label>'+I('arrow-up-down',14)+'<select aria-label="排序" id="sort">'+Object.entries(options).map(([k,v])=>'<option value="'+k+'" '+(sort===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+I('chevron-down',13)+'</label>');
  if($('sort'))$('sort').onchange=e=>{sort=e.target.value;render()};
  let box=$('list'),top=box.scrollTop;
- box.innerHTML=(tab==='p'?'<p class="alert">'+I('info',16)+'<span>LVCC 和 Venetian Expo 不提供公众停车。下列为周边酒店车库，展期可能限停或加价。</span></p>':tab==='b'?'<div class="alert"><span>1 月 5–9 日 · 点线路查看下车酒店、步行接驳与班次。</span></div>':'')+(a.map(card).join('')||'<div class="empty">'+I(saved?'bookmark':'search',32)+'<p>'+(saved?'当前没有符合条件的收藏':'没有匹配的地点或线路')+'</p>'+btn('clear','查看全部','map')+'</div>')+(tab==='b'?panel('媒体日专车 · 仅限媒体证','<p>1 月 4 日 13:00–15:00、5 日 06:30–10:30 从指定酒店去曼德勒海湾，每 30 分钟一班。其他时段展馆间接驳见官方表。</p>'+link(mediaFlyer,'媒体日站点与班次')):'')+'<p class="foot">距离为到展馆参考点的直线估算 · 非步行里程<br>停车缩略图 © Esri 及其影像提供商<br>数据核对 2026.12.22 · '+btn('help','查看来源')+'</p>';
+ box.innerHTML=(tab==='p'?'<p class="alert">'+I('info',16)+'<span>LVCC 和 Venetian Expo 不提供公众停车。下列为周边酒店车库，展期可能限停或加价。</span></p>':tab==='b'?'<div class="alert"><span>1 月 5–9 日 · 点线路查看下车酒店、步行接驳与班次。</span></div>':'')+(a.map(card).join('')||'<div class="empty">'+I(saved?'bookmark':'search',32)+'<p>'+(saved?'当前没有符合条件的收藏':'没有匹配的地点或线路')+'</p>'+btn('clear','查看全部','map')+'</div>')+(tab==='b'?panel('媒体日专车 · 仅限媒体证','<p>1 月 4 日 13:00–15:00、5 日 06:30–10:30 从指定酒店去曼德勒海湾，每 30 分钟一班。其他时段展馆间接驳见官方表。</p>'+link(mediaFlyer,'媒体日站点与班次')):'')+'<p class="foot">距离为到展馆参考点的直线估算 · 非步行里程<br>停车缩略图 © Esri 及其影像提供商<br>'+travelSync.stamp()+' · '+btn('help','查看来源')+'</p>';
  box.scrollTop=keep?top:0;draw()
 }
 function panel(t,s){return '<div class="block"><h4>'+t+'</h4>'+s+'</div>'}
 const rowLink=p=>'<button class="related" data-open="'+p.id+'">'+tag(p)+'<b>'+p.name+'</b>'+I('chevron-right',16)+'</button>';
 function scheduleHtml(p){
- let times=schedule(p.line,day);
- return '<div class="days">'+[5,6,7,8,9].map(d=>'<button data-day="'+d+'" aria-pressed="'+(d===day)+'">1/'+d+'<small>周'+'二三四五六'[d-5]+'</small></button>').join('')+'</div>'+(times.map(([h,dir,t])=>'<div class="time"><b>'+h+'</b><span>'+dir+'</span><span>每 '+t+'</span></div>').join('')||'<p>当天无送机班次。1 月 7 日起运营。</p>')+(times.length===2?'<p>午间停运。'+(p.line===6?'大都会酒店午间可到 ARIA 搭 7 号线。':'')+'</p>':'')
+ let times=p.times?.[day]??schedule(p.line,day);
+ return '<div class="days">'+[5,6,7,8,9].map(d=>'<button data-day="'+d+'" aria-pressed="'+(d===day)+'">1/'+d+'<small>周'+'二三四五六'[d-5]+'</small></button>').join('')+'</div>'+(times.map(([h,dir,t])=>'<div class="time"><b>'+h+'</b><span>'+dir+'</span><span>每 '+t+'</span></div>').join('')||'<p>当天无班次。</p>')+(times.length===2&&times[0][0]==='07:30–10:30'?'<p>午间停运。'+(p.line===6?'大都会酒店午间可到 ARIA 搭 7 号线。':'')+'</p>':'')
 }
 function details(p){
  let {v,d}=nearest(p),hotel=byId[p.hotel],html='';
@@ -1587,12 +1691,12 @@ function details(p){
   let [cost,rate,src]=priceInfo[p.tariff];
   html+='<p class="alert">CES 期间 LVCC 和威尼斯人展馆均无公众停车。酒店车库可能限住客，出发前先确认。</p><div class="actions">'+link(guide(p),'驾车导航','navigation','primary')+link(sky(p),'卫星全景','satellite')+'</div>'+
   panel('最近展馆 · 直线约 '+meters(d),rowLink(v)+link(guide(v,'walking',p),'查看实际步行路线','footprints'))+
-  panel('2026 常规自助停车 · '+cost+(cost==='免费'?'':' / 天'),'<p>'+rate+'</p><p>非 CES 展期报价，2027 年活动价待确认。标记为停车区域概位，请依现场标识入场。</p>'+link(fees,'往年费率')+(src===fees?'':link(src,'酒店政策')))+panel('入口与周边建筑','<p>'+p.note+'</p><p>'+p.near+'</p>'+rowLink(hotel));
+  panel((p.period||'2026 常规自助停车')+' · '+cost+(cost==='免费'?'':' / 天'),'<p>'+rate+'</p><p>展期价格以车场公告为准。标记为停车区域概位，请依现场标识入场。</p>'+link(fees,'往年费率')+(src===fees?'':link(src,'酒店政策')))+panel('入口与周边建筑','<p>'+p.note+'</p><p>'+p.near+'</p>'+rowLink(hotel));
  }else if(p.type==='f'){
-  html+='<div class="summary">'+infoLine(p)+'</div><div class="actions">'+link(['cp','ha'].includes(p.id)?p.site:p.book,p.book.startsWith('tel:')?'电话询座':p.book===p.site||['cp','ha'].includes(p.id)?'官网订座':'预约订座','calendar-days','primary')+link(p.id==='g'?p.site:p.menu,p.id==='g'?'官网菜单':'完整菜单','book-open')+link(guide(p),'导航','navigation')+'</div>'+
+  html+='<div class="summary">'+infoLine(p)+'</div><div class="actions">'+link(!p.asof&&['cp','ha'].includes(p.id)?p.site:p.book,p.book.startsWith('tel:')?'电话询座':p.book===p.site||(!p.asof&&['cp','ha'].includes(p.id))?'官网订座':'预约订座','calendar-days','primary')+link(!p.asof&&p.id==='g'?p.site:p.menu,p.menu===p.site||(!p.asof&&p.id==='g')?'官网菜单':'完整菜单','book-open')+link(guide(p),'导航','navigation')+'</div>'+
    panel('餐厅信息','<p>'+p.hours+'</p><p>'+p.note+'</p>'+(['cp','ha'].includes(p.id)?'<p>在官网点击 Reservations 订位。若 OpenTable 无法打开，可直接致电。</p>':p.id==='g'?'<p>在官网选择 View Menu 查看菜单。</p>':'')+link(call(p),'+1 702-'+p.t,'phone'))+
-   (menuExamples[p.id]?panel('菜单选摘 · 美元',menuExamples[p.id].map(([name,price])=>'<div class="time"><span>'+name+'</span><b>$'+price+'</b></div>').join('')+'<small>2026 年 12 月官网标价，税费与小费另计。</small>'):'')+
-   panel('食客好评菜品','<p>'+p.dish+'</p><p>Restaurantji · '+p.score+' / 5 · '+p.count+' 次评分，2026 年 12 月查阅。订位以餐厅确认为准。</p><div class="actions">'+link(p.review+'photos/','现场照片','camera')+link(p.review,'食客点评','star')+link(p.site,'官网')+'</div>')+rowLink(hotel);
+   (menuExamples[p.id]?panel('菜单选摘 · 美元',menuExamples[p.id].map(([name,price])=>'<div class="time"><span>'+name+'</span><b>$'+price+'</b></div>').join('')+'<small>'+(p.asof||'2026 年 12 月')+'官网标价，税费与小费另计。</small>'):'')+
+   panel('食客好评菜品','<p>'+p.dish+'</p><p>Restaurantji · '+p.score+' / 5 · '+p.count+' 次评分，'+(p.asof||'2026 年 12 月')+'查阅。订位以餐厅确认为准。</p><div class="actions">'+link(p.gallery||p.review+'photos/','现场照片','camera')+link(p.review,'食客点评','star')+link(p.site,'官网')+'</div>')+rowLink(hotel);
  }else if(p.type==='h'){
   html+='<div class="actions">'+link(guide(p),'到酒店','navigation','primary')+link(officialHotels,'CES 酒店指南')+'</div>'+panel(p.line?'班车 · '+p.line+' 号线':'抵达展馆','<p>'+p.note+'</p>'+(p.line?rowLink(byId['b'+p.line]):'')+link(guide(v,'walking',p),'步行至'+v.name+' · 直线 '+meters(d),'footprints'));
   let near=parks.concat(foods).filter(a=>a.hotel===p.id);if(near.length)html+=panel('酒店内及周边',near.map(rowLink).join(''));
@@ -1617,7 +1721,7 @@ let lastView=null;
 function back(){
  active=null;document.body.classList.remove('detail');$('detail').hidden=true;routeMap(null);map.invalidateSize({animate:false});
  if(lastView){layer(lastView[2]);map.setView(lastView[0],lastView[1],{animate:false});lastView=null}
- draw()
+ draw();travelSync.sync()
 }
 function filter(t='all',z=zone,save=saved,clear=true){
  if(document.body.classList.contains('expanded'))expand();
@@ -1633,7 +1737,7 @@ function help(){
  panel('我的位置','<p>在手机浏览器中点“我的位置”并授权。蓝点是设备位置，圆圈表示估计精度。再次点击可回到蓝点，点 × 停止定位。室内可能偏移，无法识别楼层或展位。</p><p>本页不保存或上传定位坐标。卫星图按视野联网载入，外部导航和订位服务按各自的隐私条款运行。</p>')+
  panel('CES 2027 · 1 月 6–9 日','<p>主要展厅 6 日 10:00–18:00，7、8 日 09:00–18:00，9 日 09:00–16:00。Foundry 和 C Space 活动日期另见各馆说明。</p>'+link(campuses,'官方展区')+link(times,'开放时间')+link(transport,'交通公告')+link(flyer,'时刻表')+link(mediaFlyer,'媒体日专车'))+
  panel('行前核对','<p>LVCC 和 Venetian Expo 不提供公众停车。酒店及第三方指南为 2026 年常规费率，不代表展会收费或可用车位。卫星图为 Esri 历史影像，并非实时。点位为建筑或区域概位，距离为直线估算。</p>'+link(fees,'2026 停车费')+link(officialHotels,'官方酒店'))+
- '<p>餐厅照片、菜单、预订由各商户或其预订平台提供，顾客评价来源为 Restaurantji。数据核对于 2026 年 12 月 22 日，展期营业及班表以官方更新为准。</p><p>NewTimes Connect · 独立参展指南<br>底图 © OpenStreetMap contributors (ODbL) · OpenFreeMap / OpenMapTiles · Leaflet · Lucide</p>')
+ '<p>餐厅照片、菜单、预订由各商户或其预订平台提供，顾客评价来源为 Restaurantji。基础资料核对于 2026 年 12 月 22 日，展期营业及班表以官方更新为准。</p><p>NewTimes Connect · 独立参展指南<br>底图 © OpenStreetMap contributors (ODbL) · OpenFreeMap / OpenMapTiles · Leaflet · Lucide</p>')
 }
 document.addEventListener('click',e=>{
  let el=e.target.closest('button');if(!el)return;
@@ -1758,5 +1862,9 @@ function hashRoute(){
 }
 window.addEventListener('hashchange',hashRoute);
 hashRoute();
+if(location.hostname.endsWith('.chatgpt.site'))document.querySelectorAll('header a[href="../index.html"]').forEach(a=>a.href='https://gaoxing-bot.github.io/gaoxingai/ces2027/');
+travelSync.sync();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)travelSync.sync()});
+setInterval(()=>{if(!document.hidden&&!active)travelSync.sync()},180000);
 
 </script></body></html>
